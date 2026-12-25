@@ -10,6 +10,7 @@ import messageRouter from "./routes/messageRoutes.js";
 import { Server } from "socket.io";
 import jwt from "jsonwebtoken"
 import User from "./models/User.js";
+import { startReminderChecker } from "./controllers/reminderController.js";
 
 // Create Express app and HTTP server
 const app = express();
@@ -72,6 +73,7 @@ app.use("/api/messages", messageRouter)
 
 // Connect to MongoDB
 await connectDB();
+startReminderChecker();
 
 const PORT = process.env.PORT || 5000;
 server.listen(PORT, ()=> console.log("Server is running on PORT: "

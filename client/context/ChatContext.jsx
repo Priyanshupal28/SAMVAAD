@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { AuthContext } from "./AuthContext";
 import toast from "react-hot-toast";
+import { playReminderSound } from "../src/components/reminderSound";
 
 export const ChatContext = createContext();
 
@@ -81,7 +82,7 @@ export const ChatProvider = ({ children })=>{
         return ()=> unsubscribeFromMessages();
     },[socket, selectedUser])
 
-        // Deletes a message and removes it from the current chat.
+    // Deletes a message and removes it from the current chat.
     const deleteMessage = async (id) => {
         try {
             const { data } = await axios.delete(`/api/messages/${id}`);
@@ -103,6 +104,19 @@ export const ChatProvider = ({ children })=>{
         };
         socket.on("messageDeleted", handleMessageDeleted);
         return () => socket.off("messageDeleted", handleMessageDeleted);
+    }, [socket]);
+
+    // reminder popup with sound
+    useEffect(() => {
+        if (!socket) return;
+
+        const showReminder = ({ text }) => {
+            playReminderSound();
+            toast(`⏰ Reminder: ${text}`, { duration: 10000 });
+        };
+
+        socket.on("reminder", showReminder);
+        return () => socket.off("reminder", showReminder);
     }, [socket]);
 
     const value = {
