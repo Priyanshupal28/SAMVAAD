@@ -9,6 +9,7 @@ const ProfilePage = () => {
 
   const { authUser, updateProfile } = useContext(AuthContext)
   const [selectedImg, setSelectedImg] = useState(null)
+  const [removePhoto, setRemovePhoto] = useState(false)
   const [name, setName] = useState(authUser.fullName)
   const [bio, setBio] = useState(authUser.bio)
   const navigate = useNavigate();
@@ -16,7 +17,7 @@ const ProfilePage = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!selectedImg) {
-      await updateProfile({ fullName: name, bio });
+      await updateProfile({ fullName: name, bio, removePhoto });
       navigate('/');
       return;
     }
@@ -28,7 +29,8 @@ const ProfilePage = () => {
     }
   }
 
-  const preview = selectedImg ? URL.createObjectURL(selectedImg) : authUser?.profilePic || assets.avatar_icon
+  const preview = selectedImg ? URL.createObjectURL(selectedImg) : (!removePhoto && authUser?.profilePic) || assets.avatar_icon
+  const hasPhoto = selectedImg || (authUser?.profilePic && !removePhoto)
 
   return (
     <div className='min-h-dvh flex items-center justify-center p-5 text-white backdrop-blur-2xl'>
@@ -39,10 +41,14 @@ const ProfilePage = () => {
         </div>
 
         <label htmlFor='avatar' className='self-center flex flex-col items-center gap-2 cursor-pointer'>
-          <input onChange={(e) => setSelectedImg(e.target.files[0])} type='file' id='avatar' accept='.png, .jpg, .jpeg' hidden />
+          <input onChange={(e) => { setSelectedImg(e.target.files[0]); setRemovePhoto(false); e.target.value = '' }} type='file' id='avatar' accept='.png, .jpg, .jpeg' hidden />
           <img src={preview} alt='' className='w-28 h-28 object-cover rounded-full ring-4 ring-violet-500/50 hover:opacity-80' />
           <span className='text-xs text-violet-300'>Change photo</span>
         </label>
+
+        {hasPhoto && (
+          <button type='button' onClick={() => { setSelectedImg(null); setRemovePhoto(true) }} className='self-center text-xs text-red-400 cursor-pointer'>Remove photo</button>
+        )}
 
         <input onChange={(e) => setName(e.target.value)} value={name} type='text' required placeholder='Your name' className={inputStyle} />
         <textarea onChange={(e) => setBio(e.target.value)} value={bio} required rows={4} placeholder='Write profile bio' className={inputStyle}></textarea>
