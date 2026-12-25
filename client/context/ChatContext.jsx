@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { AuthContext } from "./AuthContext";
-
+import toast from "react-hot-toast";
 
 export const ChatContext = createContext();
 
@@ -81,9 +81,33 @@ export const ChatProvider = ({ children })=>{
         return ()=> unsubscribeFromMessages();
     },[socket, selectedUser])
 
+        // Deletes a message and removes it from the current chat.
+    const deleteMessage = async (id) => {
+        try {
+            const { data } = await axios.delete(`/api/messages/${id}`);
+            if (data.success) {
+                setMessages((prevMessages) => prevMessages.filter((message) => message._id !== id));
+            } else {
+                toast.error(data.message);
+            }
+        } catch (error) {
+            toast.error(error.message);
+        }
+    };
+
+    // Removes a message in real time when the sender deletes it.
+    useEffect(() => {
+        if (!socket) return;
+        const handleMessageDeleted = ({ id }) => {
+            setMessages((prevMessages) => prevMessages.filter((message) => message._id !== id));
+        };
+        socket.on("messageDeleted", handleMessageDeleted);
+        return () => socket.off("messageDeleted", handleMessageDeleted);
+    }, [socket]);
+
     const value = {
         messages, users, selectedUser, getUsers, getMessages, sendMessage,
-        setSelectedUser, unseenMessages, setUnseenMessages
+        setSelectedUser, unseenMessages, setUnseenMessages, deleteMessage
     }
 
     return (

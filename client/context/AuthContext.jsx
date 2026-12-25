@@ -45,7 +45,7 @@ export const AuthProvider = ({ children })=>{
              toast.error(data.message)
         }
     } catch (error) {
-        toast.error(error.message)
+        toast.error(error.response?.data?.message || "Unable to connect. Please try again after 15 min.");
     }
  }
  
@@ -82,9 +82,7 @@ export const AuthProvider = ({ children })=>{
     const connectSocket = (userData)=>{
         if(!userData || socket?.connected) return;
         const newSocket = io(backendUrl, {
-            query: {
-                userId: userData._id,
-            }
+            auth: (cb) => cb({ token: localStorage.getItem("token") })
         });
         newSocket.connect();
         setSocket(newSocket);

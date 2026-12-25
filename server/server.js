@@ -8,9 +8,12 @@ import { connectDB } from "./lib/db.js";
 import userRouter from "./routes/userRoutes.js";
 import messageRouter from "./routes/messageRoutes.js";
 import { Server } from "socket.io";
+import jwt from "jsonwebtoken"
+import User from "./models/User.js";
 
 // Create Express app and HTTP server
 const app = express();
+app.set("trust proxy", 1);
 const server = http.createServer(app)
 
 // Initialize socket.io server
@@ -20,22 +23,42 @@ export const io = new Server(server, {
 
 // Store online users
 export const userSocketMap = {}; // { userId: socketId }
-
+io.use((socket, next) => {
+  try {
+    const decoded = jwt.verify(socket.handshake.auth.token, process.env.JWT_SECRET);
+    socket.userId = decoded.userId;
+    next();
+  } catch {
+    next(new Error("Unauthorized"));
+  }
+});
 // Socket.io connection handler
 io.on("connection", (socket)=>{
-    const userId = socket.handshake.query.userId;
+    const userId = socket.userId;
     console.log("User Connected", userId);
 
     if(userId) userSocketMap[userId] = socket.id;
 
     // Emit online users to all connected clients
     io.emit("getOnlineUsers", Object.keys(userSocketMap));
+    socket.on("typing", ({ to } = {}) => {
+    const socketId = userSocketMap[to];
+    if (socketId) io.to(socketId).emit("typing", { from: userId });
+});
 
-    socket.on("disconnect", ()=>{
+        socket.on("disconnect", async () => {
         console.log("User Disconnected", userId);
+        if (userSocketMap[userId] !== socket.id) return;
         delete userSocketMap[userId];
-        io.emit("getOnlineUsers", Object.keys(userSocketMap))
-    })
+        io.emit("getOnlineUsers", Object.keys(userSocketMap));
+        try {
+            const lastSeen = new Date();
+            await User.findByIdAndUpdate(userId, { lastSeen });
+            io.emit("lastSeen", { userId, lastSeen });
+        } catch (error) {
+            console.log(error.message);
+        }
+    });
 })
 
 // Middleware setup

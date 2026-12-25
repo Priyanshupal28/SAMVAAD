@@ -4,16 +4,42 @@ import { formatMessageTime } from '../lib/utils'
 import { ChatContext } from '../../context/ChatContext'
 import { AuthContext } from '../../context/AuthContext'
 import toast from 'react-hot-toast'
+import EmojiPicker from 'emoji-picker-react'
 
 const ChatContainer = () => {
 
-  const { messages, selectedUser, setSelectedUser, sendMessage, getMessages } = useContext(ChatContext)
+  const { messages, selectedUser, setSelectedUser, sendMessage, getMessages, deleteMessage } = useContext(ChatContext)
   
-  const { authUser, onlineUsers } = useContext(AuthContext)
+  const { authUser, onlineUsers, socket } = useContext(AuthContext)
+ 
+  const [typingId, setTypingId] = useState(null)
+const typingTimer = useRef(null)
+
+useEffect(() => {
+    if (!socket) return
+    const onTyping = ({ from }) => {
+        setTypingId(from)
+        clearTimeout(typingTimer.current)
+        typingTimer.current = setTimeout(() => setTypingId(null), 1500)
+    }
+    socket.on("typing", onTyping)
+    return () => socket.off("typing", onTyping)
+}, [socket])
+const [lastSeenMap, setLastSeenMap] = useState({})
+
+useEffect(() => {
+    if (!socket) return
+    const onLastSeen = ({ userId, lastSeen }) =>
+        setLastSeenMap((prev) => ({ ...prev, [userId]: lastSeen }))
+    socket.on("lastSeen", onLastSeen)
+    return () => socket.off("lastSeen", onLastSeen)
+}, [socket])
 
   const scrollEnd = useRef()
 
   const [input, setInput] = useState('');
+  
+  const [showEmoji, setShowEmoji] = useState(false)
 
   // Handle sending a message
   const handleSendMessage = async (e)=>{
@@ -59,6 +85,12 @@ const ChatContainer = () => {
           <p className='flex-1 text-lg text-white flex items-center gap-2'>
             {selectedUser.fullName}
             {onlineUsers.includes(selectedUser._id) && <span className="w-2 h-2 rounded-full bg-green-500"></span>}
+            {typingId === selectedUser._id && <span className='text-xs text-gray-400'>typing...</span>}
+            {!onlineUsers.includes(selectedUser._id) && (lastSeenMap[selectedUser._id] || selectedUser.lastSeen) && (
+    <span className="text-xs text-gray-400">
+        last seen {new Date(lastSeenMap[selectedUser._id] || selectedUser.lastSeen).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
+    </span>
+)}
             </p>
             <img onClick={()=> setSelectedUser(null) } src={assets.arrow_icon} alt="" className='md:hidden max-w-7'/>
             
@@ -67,6 +99,13 @@ const ChatContainer = () => {
         <div className='flex flex-col h-[calc(100%-120px)] overflow-y-scroll p-3 pb-6'>
           {messages.map((msg, index)=>(
             <div key={index} className={`flex items-end gap-2 justify-end ${msg.senderId !== authUser._id && 'flex-row-reverse'}`}>
+
+    {/* Delete option, visible only to the sender */}
+    {msg.senderId === authUser._id && (
+        <button type="button" onClick={() => window.confirm("Delete this message?") && deleteMessage(msg._id)} className="mb-8 text-xs text-gray-500 hover:text-red-400 cursor-pointer">
+            delete
+        </button>
+    )}
               {msg.image ? (
                 <img src={msg.image} alt="" className='max-w-[230px] border
                 border-gray-700 rounded-lg overflow-hidden mb-8' />
@@ -83,11 +122,22 @@ const ChatContainer = () => {
           ))}
           <div ref={scrollEnd}></div>
         </div>
+        {typingId === selectedUser._id && (
+    <p className="absolute bottom-16 left-4 text-xs text-gray-400">typing...</p>
+)}
 
         {/* ------- bottom area ------- */}
         <div className='absolute bottom-0 left-0 right-0 flex items-center gap-3 p-3'>
           <div className='flex-1 flex items-center bg-gray-100/12 px-3 rounded-full'>
-            <input onChange={(e)=> setInput(e.target.value)} value={input}
+          <div className='relative'>
+  <button type='button' onClick={() => setShowEmoji(!showEmoji)} className='text-xl cursor-pointer'>😊</button>
+  {showEmoji && (
+    <div className='absolute bottom-12 left-0 z-20'>
+      <EmojiPicker theme='dark' width={300} height={350} onEmojiClick={(emoji) => setInput((prev) => prev + emoji.emoji)} />
+    </div>
+  )}
+</div>
+            <input onChange={(e)=>{ setInput(e.target.value); socket?.emit("typing", { to: selectedUser._id }) }} value={input}
             onKeyDown={(e)=> e.key === "Enter" ? handleSendMessage(e) : null} type="text" placeholder="Send a message"
             className='flex-1 text-sm p-3 border-none rounded-lg outline-none text-white placeholder-gray-400' />
             <input onChange={handleSendImage} type="file" id='image' accept='image/png, image/jpeg' hidden/>

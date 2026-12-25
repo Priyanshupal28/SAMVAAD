@@ -94,3 +94,25 @@ export const sendMessage = async (req, res) =>{
 
     }
 }
+/**
+ * Deletes a message sent by the authenticated user
+ * and notifies the recipient in real time.
+ */
+export const deleteMessage = async (req, res) => {
+    try {
+        // Only the sender is authorised to delete the message.
+        const message = await Message.findOneAndDelete({ _id: req.params.id, senderId: req.user._id });
+
+        // Return an error if no matching message exists.
+        if (!message) return res.json({ success: false, message: "Message not found" });
+
+        // Notify the recipient if they are currently online.
+        const socketId = userSocketMap[message.receiverId.toString()];
+        if (socketId) io.to(socketId).emit("messageDeleted", { id: req.params.id });
+
+        res.json({ success: true });
+    } catch (error) {
+        console.log(error.message);
+        res.json({ success: false, message: error.message });
+    }
+};
