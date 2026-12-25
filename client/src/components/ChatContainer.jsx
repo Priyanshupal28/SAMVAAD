@@ -122,7 +122,7 @@ const ChatContainer = () => {
       {/* ------- chat area ------- */}
       <div className='flex flex-col h-[calc(100%-120px)] overflow-y-scroll p-3 pb-6'>
         {messages.map((msg, index) => (
-          <div key={index} className={`flex items-end gap-2 justify-end ${msg.senderId !== authUser._id && 'flex-row-reverse'}`}>
+          <div key={index} className={`msg-row flex items-end gap-2 justify-end ${msg.senderId !== authUser._id && 'flex-row-reverse'}`}>
 
             {/* Reminder, only on received messages */}
             {msg.senderId !== authUser._id && (

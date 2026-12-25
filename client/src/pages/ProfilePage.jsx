@@ -3,64 +3,52 @@ import { useNavigate } from 'react-router-dom'
 import assets from '../assets/assets';
 import { AuthContext } from '../../context/AuthContext';
 
+const inputStyle = 'w-full p-3 rounded-xl bg-white/10 border border-white/10 outline-none focus:border-violet-400 placeholder-gray-400'
+
 const ProfilePage = () => {
 
-  const {authUser, updateProfile} = useContext(AuthContext)
-
+  const { authUser, updateProfile } = useContext(AuthContext)
   const [selectedImg, setSelectedImg] = useState(null)
-  const navigate = useNavigate();
   const [name, setName] = useState(authUser.fullName)
   const [bio, setBio] = useState(authUser.bio)
+  const navigate = useNavigate();
 
-  const handleSubmit = async (e)=>{
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if(!selectedImg){
-      await updateProfile({fullName: name, bio});
+    if (!selectedImg) {
+      await updateProfile({ fullName: name, bio });
       navigate('/');
       return;
     }
-    
     const reader = new FileReader();
     reader.readAsDataURL(selectedImg);
-    reader.onload = async ()=>{
-      const base64Image = reader.result;
-      await updateProfile({profilePic: base64Image, fullName: name, bio});
+    reader.onload = async () => {
+      await updateProfile({ profilePic: reader.result, fullName: name, bio });
       navigate('/');
     }
-
   }
- 
+
+  const preview = selectedImg ? URL.createObjectURL(selectedImg) : authUser?.profilePic || assets.avatar_icon
+
   return (
-    <div className='min-h-screen bg-cover bg-no-repeat flex items-center justify-center'>
-      {/* Navigates back to the home page */}
-<button type="button" onClick={() => navigate('/')} className="absolute top-4 left-4 z-10 px-4 py-2 text-sm text-white border border-gray-500 rounded-full cursor-pointer hover:bg-white/10">
-    ← Back
-</button>
-      <div className='w-5/6 max-w-2xl backdrop-blur-2xl text-gray-300 border-2
-      border-gray-600 flex items-center justify-between max-sm:flex-col-reverse rounded-lg'>
-        <form onSubmit={handleSubmit} className="flex flex-col gap-5 p-10 flex-1">
-          <h3 className="text-lg">Profile details</h3>
-          <label htmlFor="avatar" className='flex items-center gap-3 cursor-pointer'>
-            <input onChange={(e)=>setSelectedImg(e.target.files[0])} type="file" id='avatar' accept='.png, .jpg, .jpeg' hidden/>
-            <img src={selectedImg ? URL.createObjectURL(selectedImg) : assets.avatar_icon} alt=""
-            className={`w-12 h-12 ${selectedImg && 'rounded-full'}`} />
-            upload profile image
-          </label>
-          <input onChange={(e)=>setName(e.target.value)} value={name}
-           type="text" required placeholder='Your name' className='p-2
-          border border-gray-500 rounded-md focus:outline-none focus:ring-2
-          focus:ring-violet-500'/>
-          <textarea onChange={(e)=>setBio(e.target.value)} value={bio}
-          placeholder="Write profile bio" required className="p-2
-          border border-gray-500 rounded-md focus:outline-none focus:ring-2
-          focus:ring-violet-500" rows={4}></textarea>
-          <button type="submit" className="bg-gradient-to-r from-purple-400
-          to-violet-600 text-white p-2 rounded-full text-lg cursor-pointer">Save</button>
-        </form>
-        <img className={`max-w-44 aspect-square rounded-full mx-10 max-sm:mt-10 $
-        {selectedImg && 'rounded-full'}`} src={authUser?.profilePic || assets.logo_icon} alt="" />
-      </div>
-        
+    <div className='min-h-dvh flex items-center justify-center p-5 text-white backdrop-blur-2xl'>
+      <form onSubmit={handleSubmit} className='w-full max-w-md flex flex-col gap-4 p-6 sm:p-8 rounded-3xl bg-[#1e1b36]/70 border border-violet-400/30 shadow-[0_0_60px_rgba(139,92,246,0.35)]'>
+        <div className='flex items-center justify-between'>
+          <button type='button' onClick={() => navigate('/')} className='px-4 py-1.5 text-sm rounded-full border border-white/20 hover:bg-white/10 cursor-pointer'>← Back</button>
+          <h3 className='text-xl font-semibold'>Your profile</h3>
+        </div>
+
+        <label htmlFor='avatar' className='self-center flex flex-col items-center gap-2 cursor-pointer'>
+          <input onChange={(e) => setSelectedImg(e.target.files[0])} type='file' id='avatar' accept='.png, .jpg, .jpeg' hidden />
+          <img src={preview} alt='' className='w-28 h-28 object-cover rounded-full ring-4 ring-violet-500/50 hover:opacity-80' />
+          <span className='text-xs text-violet-300'>Change photo</span>
+        </label>
+
+        <input onChange={(e) => setName(e.target.value)} value={name} type='text' required placeholder='Your name' className={inputStyle} />
+        <textarea onChange={(e) => setBio(e.target.value)} value={bio} required rows={4} placeholder='Write profile bio' className={inputStyle}></textarea>
+
+        <button type='submit' className='py-3 rounded-full font-medium bg-gradient-to-r from-purple-400 to-violet-600 hover:opacity-90 cursor-pointer'>Save changes</button>
+      </form>
     </div>
   )
 }

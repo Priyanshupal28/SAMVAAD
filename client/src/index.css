@@ -9,3 +9,11 @@
 ::-webkit-scrollbar{
   display: none;
 }
+button, img, input, select { transition: all 0.2s ease; }
+button:active { transform: scale(0.95); }
+
+.msg-row { animation: msgIn 0.25s ease-out; }
+@keyframes msgIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}

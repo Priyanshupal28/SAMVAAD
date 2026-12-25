@@ -106,19 +106,48 @@ export const ChatProvider = ({ children })=>{
         return () => socket.off("messageDeleted", handleMessageDeleted);
     }, [socket]);
 
-    // reminder popup with sound
+       // reminder popup with sound
     useEffect(() => {
         if (!socket) return;
 
+        const playSound = () => {
+            try {
+                const audio = new AudioContext();
+                [0, 0.3, 0.6].forEach((delay) => {
+                    const beep = audio.createOscillator();
+                    const volume = audio.createGain();
+                    const start = audio.currentTime + delay;
+                    beep.frequency.value = 880;
+                    volume.gain.setValueAtTime(0.3, start);
+                    volume.gain.exponentialRampToValueAtTime(0.001, start + 0.2);
+                    beep.connect(volume);
+                    volume.connect(audio.destination);
+                    beep.start(start);
+                    beep.stop(start + 0.2);
+                });
+                setTimeout(() => audio.close(), 1500);
+            } catch (error) {
+                console.log(error.message);
+            }
+        };
+
         const showReminder = ({ text }) => {
-            playReminderSound();
-            toast(`⏰ Reminder: ${text}`, { duration: 10000 });
+            playSound();
+            toast.custom((t) => (
+                <div className='w-[90vw] max-w-sm flex gap-3 p-4 rounded-2xl bg-[#1e1b36] border border-violet-500/50 shadow-2xl text-white'>
+                    <span className='text-3xl animate-bounce'>⏰</span>
+                    <div className='flex-1 min-w-0'>
+                        <p className='text-xs font-semibold text-violet-300'>REMINDER</p>
+                        <p className='text-sm break-words'>{text}</p>
+                    </div>
+                    <button type='button' onClick={() => toast.dismiss(t.id)} className='self-start text-gray-400 cursor-pointer'>✕</button>
+                </div>
+            ), { duration: 15000 });
         };
 
         socket.on("reminder", showReminder);
         return () => socket.off("reminder", showReminder);
     }, [socket]);
-
     const value = {
         messages, users, selectedUser, getUsers, getMessages, sendMessage,
         setSelectedUser, unseenMessages, setUnseenMessages, deleteMessage
