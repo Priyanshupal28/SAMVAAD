@@ -12,11 +12,17 @@ const loginLimiter = rateLimit({
   }
 });
 
+const signupLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 10,
+  statusCode: 200,
+  message: { success: false, message: "Too many signups. Please try again later." }
+});
+
 const userRouter = express.Router();
 
 userRouter.post("/login", loginLimiter, login);
-userRouter.post("/signup", signup);
-userRouter.post("/login", loginLimiter, login);
+userRouter.post("/signup", signupLimiter, signup);
 userRouter.put("/update-profile", protectRoute, updateProfile);
 userRouter.get("/check", protectRoute, checkAuth);
 

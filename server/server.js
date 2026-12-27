@@ -26,7 +26,7 @@ export const io = new Server(server, {
 export const userSocketMap = {}; // { userId: socketId }
 io.use((socket, next) => {
   try {
-    const decoded = jwt.verify(socket.handshake.auth.token, process.env.JWT_SECRET);
+    const decoded = jwt.verify(socket.handshake.auth.token, process.env.JWT_SECRET, {maxAge: "7d"});
     socket.userId = decoded.userId;
     next();
   } catch {

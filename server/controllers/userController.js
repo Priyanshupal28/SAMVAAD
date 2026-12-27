@@ -12,6 +12,9 @@ export const signup = async (req, res)=>{
         if (!fullName || !email || !password || !bio){
             return res.json({success: false, message: "Missing Details"})
         }
+        if (typeof password !== "string" || password.length < 6){
+            return res.json({success: false, message: "Password must be at least 6 characters"})
+        }
         const user = await User.findOne({email});
 
         if(user){
